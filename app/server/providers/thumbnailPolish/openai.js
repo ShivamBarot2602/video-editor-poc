@@ -4,12 +4,13 @@ const axios = require('axios')
 const FormData = require('form-data')
 const { buildPolishPrompt } = require('../../lib/thumbnailPolishPrompt')
 
-const MODEL = 'gpt-image-1.5'
+// gpt-image-1.5 and every model before gpt-image-2 have been shut down.
+const MODEL = 'gpt-image-2'
 const ENDPOINT = 'https://api.openai.com/v1/images/edits'
 
 /**
- * Map a source video's aspect category to the closest size gpt-image-1 accepts.
- * gpt-image-1 supports: 1024x1024, 1024x1536 (portrait), 1536x1024 (landscape), or auto.
+ * Map a source video's aspect category to a gpt-image-2 size. gpt-image-2
+ * accepts any WxH (multiples of 16, ≤3:1) — these are its standard sizes.
  */
 function sizeForAspect(aspect) {
   switch (aspect) {
@@ -21,7 +22,10 @@ function sizeForAspect(aspect) {
 }
 
 /**
- * Polish a single thumbnail candidate with OpenAI gpt-image-1.
+ * Polish a single thumbnail candidate with OpenAI gpt-image-2.
+ *
+ * No `input_fidelity`: gpt-image-2 always processes inputs at high fidelity
+ * and the API rejects attempts to set it.
  *
  * Uses axios + form-data (axios consumes the Node form-data stream correctly,
  * whereas Node's native fetch garbles it → "failed to parse multipart/form-data").
@@ -54,7 +58,7 @@ async function polish({
 
   const resolvedSize = size || sizeForAspect(aspect)
   const prompt = buildPolishPrompt({ provider: 'openai', filename, transcriptHint, styleBrief, aspect })
-  console.log(`[polish:openai] model=${MODEL} aspect=${aspect} size=${resolvedSize} quality=${quality} input_fidelity=high output_format=${outputFormat} input=${framePath} promptChars=${prompt.length}`)
+  console.log(`[polish:openai] model=${MODEL} aspect=${aspect} size=${resolvedSize} quality=${quality} output_format=${outputFormat} input=${framePath} promptChars=${prompt.length}`)
 
   const form = new FormData()
   form.append('model', MODEL)
@@ -65,7 +69,6 @@ async function polish({
   })
   form.append('size', resolvedSize)
   form.append('quality', quality)
-  form.append('input_fidelity', 'high') // preserve subject identity
   form.append('output_format', outputFormat)
   form.append('moderation', 'low') // reduce false-positive content blocks on real video frames
   form.append('n', '1')

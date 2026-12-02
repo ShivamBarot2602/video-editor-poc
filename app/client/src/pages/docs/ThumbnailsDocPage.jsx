@@ -6,13 +6,13 @@ const MODELS = [
   { stage: 'Vision rerank', who: 'Google · gemini-2.5-pro', tag: 'default', role: 'Score 8–12 frames 1–10 + 1-line rationale; pick top 3' },
   { stage: 'Vision rerank', who: 'OpenAI · gpt-4.1-mini', tag: 'alt', role: 'Same; selectable per run, strict JSON, auto-fallback' },
   { stage: 'Image polish', who: 'Google · gemini-2.5-flash-image', tag: 'Nano Banana', role: 'Edit raw frame → polished thumbnail' },
-  { stage: 'Image polish', who: 'OpenAI · gpt-image-1.5', tag: 'quality: high', role: 'Same, in parallel for A/B comparison' },
+  { stage: 'Image polish', who: 'OpenAI · gpt-image-2', tag: 'quality: high', role: 'Same, in parallel for A/B comparison' },
 ]
 
 // capability rows for the polish A/B (gemini vs openai)
 const CAPS = [
   { cap: 'Image-to-image edit', g: { m: 'ok', t: 'generateContent' }, o: { m: 'ok', t: '/v1/images/edits' } },
-  { cap: 'Identity preservation', g: { m: 'ok', t: 'built-in' }, o: { m: 'ok', t: 'input_fidelity: high' } },
+  { cap: 'Identity preservation', g: { m: 'ok', t: 'built-in' }, o: { m: 'ok', t: 'always high fidelity' } },
   { cap: 'Aspect-ratio control', g: { m: 'warn', t: 'prompt-only' }, o: { m: 'ok', t: 'size enum' } },
   { cap: 'Quality tiers', g: { m: 'bad', t: 'single tier' }, o: { m: 'ok', t: 'low / med / high' } },
   { cap: 'Output format', g: { m: 'bad', t: 'PNG only' }, o: { m: 'ok', t: 'png / jpeg / webp' } },
@@ -24,13 +24,13 @@ const RATES = [
   { who: 'Google · gemini-2.5-pro', stage: 'Vision rerank (default)', rate: '~$0.01 / call', note: '$1.25/M in · $10/M out' },
   { who: 'OpenAI · gpt-4.1-mini', stage: 'Vision rerank (alt)', rate: '~$0.002 / call', note: '$0.40/M in · $1.60/M out' },
   { who: 'Google · gemini-2.5-flash-image', stage: 'Image polish', rate: '$0.039 / image', note: 'flat per output' },
-  { who: 'OpenAI · gpt-image-1.5', stage: 'Image polish', rate: '$0.20 high', note: '$0.05 medium · $0.013 low' },
+  { who: 'OpenAI · gpt-image-2', stage: 'Image polish', rate: '$0.165 high', note: '$0.041 medium · $0.005 low' },
 ]
 
 const PERVIDEO = [
-  { mode: 'Both providers · OpenAI high', cost: '~$0.73', note: 'Code default — max OpenAI fidelity', hl: true },
-  { mode: 'Both providers · OpenAI medium', cost: '~$0.28', note: 'Same A/B, 4× cheaper OpenAI leg' },
-  { mode: 'Both providers · OpenAI low', cost: '~$0.17', note: 'Cheapest A/B' },
+  { mode: 'Both providers · OpenAI high', cost: '~$0.62', note: 'Code default — max OpenAI quality', hl: true },
+  { mode: 'Both providers · OpenAI medium', cost: '~$0.25', note: 'Same A/B, 4× cheaper OpenAI leg' },
+  { mode: 'Both providers · OpenAI low', cost: '~$0.14', note: 'Cheapest A/B' },
   { mode: 'Gemini only', cost: '~$0.13', note: 'Cheapest; identity preserved by default' },
 ]
 
@@ -42,7 +42,7 @@ const FLOW = [
   { n: 5, title: 'Polish top 3 — both providers in parallel', tone: 'paid', detail: 'Promise.allSettled — one provider failing never aborts the run; each cell fills live as its job returns.',
     branches: [
       { title: 'Gemini 2.5 Flash Image', meta: '$0.039 / img', detail: 'Variant A · image-to-image edit, keeps subject by default.' },
-      { title: 'OpenAI gpt-image-1.5', meta: '$0.20 high', detail: 'Variant B · exact size, quality tiers, no watermark.' },
+      { title: 'OpenAI gpt-image-2', meta: '$0.165 high', detail: 'Variant B · exact size, quality tiers, no watermark.' },
     ] },
   { n: 6, title: 'Pick the winner', tone: 'user', detail: '3 picks × { original · Gemini · OpenAI } grid → preview full-size or download any (GET /download).' },
 ]
@@ -119,7 +119,7 @@ export default function ThumbnailsDocPage() {
             <tr>
               <th scope="col">Capability</th>
               <th scope="col" className="c">Gemini 2.5 Flash Image</th>
-              <th scope="col" className="c">OpenAI gpt-image-1.5</th>
+              <th scope="col" className="c">OpenAI gpt-image-2</th>
             </tr>
           </thead>
           <tbody>
@@ -139,10 +139,11 @@ export default function ThumbnailsDocPage() {
         <span><Mark m="bad" /> Not supported</span>
       </p>
       <p className="rpt-callout">
-        <strong>On OpenAI&apos;s lineup:</strong> we run <code>gpt-image-1.5</code>, still current. The newer <strong>GPT Image 2</strong> (April 2026)
-        is now their default and handles input fidelity on its own — a clean upgrade whenever we want it. Only the original
-        <code> gpt-image-1</code> is retiring (Oct 23, 2026). Neither model is dependable with long text overlays yet, so the plan
-        is to stop asking them to draw text and composite it ourselves.
+        <strong>On OpenAI&apos;s lineup:</strong> we run <code>gpt-image-2</code>. Every model before it, including
+        <code> gpt-image-1.5</code>, has shut down. OpenAI also lists <code>gpt-image-2</code> as deprecated and points new work
+        to <strong>GPT-Image-2.6</strong> (Sunburst / Flare). It processes inputs at high fidelity automatically, so there is no
+        <code> input_fidelity</code> knob. It still isn&apos;t dependable with long text overlays, so the plan is to stop asking it to
+        draw text and composite it ourselves.
       </p>
 
       {/* 5. PRICING */}
@@ -184,8 +185,9 @@ export default function ThumbnailsDocPage() {
       </div>
       <p className="rpt-callout is-avoid">
         <strong>Worth knowing:</strong> OpenAI <code>quality</code> is hardcoded to <code>high</code> in <code>openai.js</code>,
-        so a real run lands ~$0.73/video. Switch it to <code>medium</code> and the OpenAI leg drops ~4×.
-        <code> input_fidelity: high</code> is also on, adding a little image-input token cost the flat per-image prices omit.
+        so a real run lands ~$0.62/video. Switch it to <code>medium</code> and the OpenAI leg drops ~4×.
+        <code> gpt-image-2</code> always reads the input frame at high fidelity, adding image-input token cost the flat
+        per-image prices omit.
       </p>
 
       {/* 6. TECHNICAL */}
