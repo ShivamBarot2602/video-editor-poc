@@ -1,6 +1,6 @@
 /**
  * Centralized prompt builders for the thumbnail-polish stage.
- * Both Gemini 2.5 Flash Image and OpenAI gpt-image-1 receive the same
+ * Both Gemini 2.5 Flash Image and OpenAI gpt-image-2 receive the same
  * style brief — provider-specific assembly happens in the polish wrappers.
  */
 
@@ -9,7 +9,7 @@
 // negatives so their outputs stay visually consistent. Only the "what to
 // preserve" clause is provider-tuned (PRESERVE below): gpt-image takes an
 // explicit face/identity lock (allowed by the edits API, reinforced by
-// input_fidelity:high), while Gemini's image model BLOCKS that phrasing
+// gpt-image-2's always-high input fidelity), while Gemini's image model BLOCKS that phrasing
 // (promptFeedback.blockReason 'OTHER', person-manipulation rule) so it gets
 // scene-level wording instead.
 
@@ -42,7 +42,7 @@ const ASPECT_INSTRUCTIONS = {
 const PRESERVE = {
   // gpt-image edits API: explicit invariant list (guide-recommended
   // "change only X / keep everything else the same"). Safe here — the edits API
-  // has no person-manipulation block, and input_fidelity:high reinforces it.
+  // has no person-manipulation block, and gpt-image-2's high input fidelity reinforces it.
   openai:
     'Keep everything else identical — do NOT change the person\'s face, facial features, ' +
     'skin tone, identity, expression, pose, body shape, hair, clothing, camera angle, or composition/framing.',
