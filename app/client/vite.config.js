@@ -15,8 +15,7 @@ export default defineConfig(({ mode }) => {
   // relative /api — keeping every environment same-origin (no CORS, cookies
   // just work). Deployed builds route /api via middleware.js / vercel.json.
   const env = loadEnv(mode, __dirname, '')
-  const apiTarget = env.BACKEND_URL
-    || (isDev
+  const apiTarget = isDev
       ? 'http://localhost:3001'
       : 'https://sp-video-editor-poc-backend-e8oh.onrender.com')
 
