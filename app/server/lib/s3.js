@@ -35,6 +35,7 @@ const Bucket = S3_BUCKET
 let _client = null
 function getClient() {
   if (!_client) _client = new S3Client({ region: AWS_REGION, credentials })
+  console.log({credentials})
   return _client
 }
 

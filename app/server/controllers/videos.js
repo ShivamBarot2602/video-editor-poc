@@ -4,6 +4,7 @@ async function list(_req, res) {
   try {
     res.json(await videosService.listVideos())
   } catch (err) {
+    console.error(err)
     res.status(500).json({ error: err.message })
   }
 }
