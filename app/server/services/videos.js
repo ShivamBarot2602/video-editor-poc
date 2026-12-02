@@ -45,6 +45,9 @@ async function getVideo(id) {
 // meta.json read in parallel — down from ~7 sequential S3 calls PER video.
 async function listVideos() {
   const byId = await store.listAllSessionObjects()
+
+  console.log('here....')
+
   const ids = [...byId.keys()]
   const metas = await Promise.all(ids.map(id => store.readMeta(id)))
 
