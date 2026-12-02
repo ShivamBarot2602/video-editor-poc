@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, '')
   const apiTarget = isDev
       ? 'http://localhost:3001'
-      : 'https://sp-video-editor-poc-backend-e8oh.onrender.com')
+      : 'https://sp-video-editor-poc-backend-e8oh.onrender.com'
 
   const apiProxy = {
     '/api': {
